@@ -31,8 +31,46 @@ test("patchAlphaHubAuthSource includes the auth URL in login output", () => {
 	assert.match(patched, /Auth URL: \$\{authUrl\.toString\(\)\}/);
 });
 
+test("patchAlphaHubAuthSource migrates OAuth endpoints off retired Clerk issuer", () => {
+	const input = [
+		"const CLERK_ISSUER = 'https://clerk.alphaxiv.org';",
+		"const AUTH_ENDPOINT = `${CLERK_ISSUER}/oauth/authorize`;",
+		"const TOKEN_ENDPOINT = `${CLERK_ISSUER}/oauth/token`;",
+		"const REGISTER_ENDPOINT = `${CLERK_ISSUER}/oauth/register`;",
+		"const CALLBACK_PORT = 9876;",
+		"const REDIRECT_URI = `http://127.0.0.1:${CALLBACK_PORT}/callback`;",
+		"const USERINFO_ENDPOINT = `${CLERK_ISSUER}/oauth/userinfo`;",
+		"const SCOPES = 'profile email offline_access';",
+	].join("\n");
+
+	const patched = patchAlphaHubAuthSource(input);
+
+	assert.match(patched, /https:\/\/api\.alphaxiv\.org\/auth/);
+	assert.doesNotMatch(patched, /clerk\.alphaxiv\.org/);
+	assert.match(patched, /oauth2\/authorize/);
+	assert.match(patched, /oauth2\/token/);
+	assert.match(patched, /oauth2\/register/);
+	assert.match(patched, /oauth2\/userinfo/);
+	assert.match(patched, /'openid profile email offline_access'/);
+});
+
+test("patchAlphaHubAuthSource registers the refresh_token grant", () => {
+	const input = "      grant_types: ['authorization_code'],";
+
+	const patched = patchAlphaHubAuthSource(input);
+
+	assert.equal(patched, "      grant_types: ['authorization_code', 'refresh_token'],");
+});
+
 test("patchAlphaHubAuthSource is idempotent", () => {
 	const input = [
+		"const CLERK_ISSUER = 'https://clerk.alphaxiv.org';",
+		"const AUTH_ENDPOINT = `${CLERK_ISSUER}/oauth/authorize`;",
+		"const TOKEN_ENDPOINT = `${CLERK_ISSUER}/oauth/token`;",
+		"const REGISTER_ENDPOINT = `${CLERK_ISSUER}/oauth/register`;",
+		"const USERINFO_ENDPOINT = `${CLERK_ISSUER}/oauth/userinfo`;",
+		"const SCOPES = 'profile email offline_access';",
+		"      grant_types: ['authorization_code'],",
 		"function openBrowser(url) {",
 		"  try {",
 		"    const plat = platform();",

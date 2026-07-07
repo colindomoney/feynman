@@ -1,3 +1,30 @@
+// alphaXiv migrated auth off Clerk (alphaXiv/feedback#228); the bundled CLI
+// still points at the retired Clerk issuer, so login callbacks never arrive.
+const LEGACY_ENDPOINT_BLOCK = [
+	"const CLERK_ISSUER = 'https://clerk.alphaxiv.org';",
+	"const AUTH_ENDPOINT = `${CLERK_ISSUER}/oauth/authorize`;",
+	"const TOKEN_ENDPOINT = `${CLERK_ISSUER}/oauth/token`;",
+	"const REGISTER_ENDPOINT = `${CLERK_ISSUER}/oauth/register`;",
+].join("\n");
+
+const CURRENT_ENDPOINT_BLOCK = [
+	"const CLERK_ISSUER = 'https://api.alphaxiv.org/auth';",
+	"const AUTH_ENDPOINT = `${CLERK_ISSUER}/oauth2/authorize`;",
+	"const TOKEN_ENDPOINT = `${CLERK_ISSUER}/oauth2/token`;",
+	"const REGISTER_ENDPOINT = `${CLERK_ISSUER}/oauth2/register`;",
+].join("\n");
+
+const LEGACY_USERINFO = "const USERINFO_ENDPOINT = `${CLERK_ISSUER}/oauth/userinfo`;";
+const CURRENT_USERINFO = "const USERINFO_ENDPOINT = `${CLERK_ISSUER}/oauth2/userinfo`;";
+
+const LEGACY_SCOPES = "const SCOPES = 'profile email offline_access';";
+const CURRENT_SCOPES = "const SCOPES = 'openid profile email offline_access';";
+
+// The new server only grants what the client registered with; without
+// refresh_token here, refreshAccessToken() fails once the access token expires.
+const LEGACY_GRANT_TYPES = "      grant_types: ['authorization_code'],";
+const CURRENT_GRANT_TYPES = "      grant_types: ['authorization_code', 'refresh_token'],";
+
 const LEGACY_SUCCESS_HTML = "'<html><body><h2>Logged in to Alpha Hub</h2><p>You can close this tab.</p></body></html>'";
 const LEGACY_ERROR_HTML = "'<html><body><h2>Login failed</h2><p>You can close this tab.</p></body></html>'";
 
@@ -46,6 +73,18 @@ const OPEN_BROWSER_LOG_WITH_URL = "process.stderr.write(`Opening browser for alp
 export function patchAlphaHubAuthSource(source) {
 	let patched = source;
 
+	if (patched.includes(LEGACY_ENDPOINT_BLOCK)) {
+		patched = patched.replace(LEGACY_ENDPOINT_BLOCK, CURRENT_ENDPOINT_BLOCK);
+	}
+	if (patched.includes(LEGACY_USERINFO)) {
+		patched = patched.replace(LEGACY_USERINFO, CURRENT_USERINFO);
+	}
+	if (patched.includes(LEGACY_SCOPES)) {
+		patched = patched.replace(LEGACY_SCOPES, CURRENT_SCOPES);
+	}
+	if (patched.includes(LEGACY_GRANT_TYPES)) {
+		patched = patched.replace(LEGACY_GRANT_TYPES, CURRENT_GRANT_TYPES);
+	}
 	if (patched.includes(LEGACY_SUCCESS_HTML)) {
 		patched = patched.replace(LEGACY_SUCCESS_HTML, FEYNMAN_SUCCESS_HTML);
 	}

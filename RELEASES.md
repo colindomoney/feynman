@@ -6,6 +6,10 @@ GitHub release notes are generated from the matching `## vX.Y.Z` section in this
 
 ## Unreleased
 
+### AlphaXiv
+
+- Fixed `feynman alpha login` hanging until a 120-second timeout after browser sign-in (#182). alphaXiv retired its Clerk-hosted OAuth endpoints (alphaXiv/feedback#228); the bundled alpha-hub CLI is now patched at launch to use the new `api.alphaxiv.org/auth/oauth2` endpoints, request the `openid` scope, and register the `refresh_token` grant so token refresh keeps working after the migration.
+
 ### Package Stack
 
 - Added `pi-btw` to Feynman's default Pi package stack so `/btw` side conversations are available during long-running research turns without requiring a separate package install.
