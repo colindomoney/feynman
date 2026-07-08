@@ -67,7 +67,11 @@ export async function launchPiChat(options: PiRuntimeOptions): Promise<void> {
 	const executables = await resolveAllExecutables();
 	ensureFeynmanCommandShim(options.appRoot, options.feynmanAgentDir);
 
-	const child = spawn(process.execPath, [...importArgs, wrapperPath, piMainPath, ...buildPiArgs(options, paths)], {
+	// Pi's session store / undici SQLite cache pull in node:sqlite, whose
+	// ExperimentalWarning would otherwise print to the user's terminal at every
+	// launch. Suppress only that warning class on the Pi child.
+	const nodeWarningFlags = ["--disable-warning=ExperimentalWarning"];
+	const child = spawn(process.execPath, [...nodeWarningFlags, ...importArgs, wrapperPath, piMainPath, ...buildPiArgs(options, paths)], {
 		cwd: options.workingDir,
 		stdio: "inherit",
 		env: buildPiEnv(options, paths, executables),

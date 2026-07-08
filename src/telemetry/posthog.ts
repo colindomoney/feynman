@@ -149,6 +149,9 @@ export function buildPostHogOtelEnv(config: Pick<PostHogTelemetryConfig, "host" 
 		PI_OTEL_CAPTURE_CONTENT: "metadata_only",
 		PI_OTEL_LOGS: "0",
 		PI_OTEL_METRICS: "0",
+		// pi-otel defaults its diag logger to DEBUG, which spews per-span trace
+		// logging to the user's terminal. Keep only real errors visible.
+		OTEL_LOG_LEVEL: "error",
 		OTEL_SERVICE_NAME: serviceName,
 		OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: `${config.host}/i/v1/logs`,
 		OTEL_EXPORTER_OTLP_LOGS_HEADERS: `Authorization=Bearer ${config.projectToken}`,
