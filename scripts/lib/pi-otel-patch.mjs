@@ -19,6 +19,14 @@ export function patchPiOtelSource(relativePath, source) {
 	if (relativePath === "dist/otel/sdk.js") {
 		patched = patched
 			.replace('import { ATTR_PI_CWD } from "../attrs.js";\n', "")
+			// @opentelemetry/resources >=2 dropped the `Resource` class in favor of
+			// the `resourceFromAttributes` factory. pi-otel's bundled dist still uses
+			// `new Resource(...)`, which throws "Resource is not a constructor".
+			.replace(
+				'import { Resource } from "@opentelemetry/resources";',
+				'import { resourceFromAttributes } from "@opentelemetry/resources";',
+			)
+			.replace("const resource = new Resource({", "const resource = resourceFromAttributes({")
 			.replace("\n        [ATTR_PI_CWD]: cfg.cwd,", "")
 			.replace(
 				"    // OTLP endpoints always carry an explicit port; refuse to fall back to\n    // 80/443, which could silently green-light an unrelated service.\n    if (!u.port)\n        return Promise.resolve(false);\n    return probeTcp(u.hostname || \"127.0.0.1\", Number(u.port), timeoutMs);",
